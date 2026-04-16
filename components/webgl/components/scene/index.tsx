@@ -4,10 +4,10 @@ import { LinearFilter, SRGBColorSpace, TextureLoader } from "three"
 import type { ShaderMaterial, Texture } from "three"
 import type { SceneProps } from "@/components/webgl/types"
 import {
-  createPhaseOneMaterial,
+  createImageGradeMaterial,
   getTextureDimensions,
-} from "@/components/webgl/materials/phase-one"
-import type { PhaseOneUniforms } from "@/components/webgl/materials/phase-one"
+} from "@/components/webgl/materials/image-grade-material"
+import type { ImageGradeUniforms } from "@/components/webgl/materials/image-grade-material"
 
 const Scene = ({
   imageSrc,
@@ -55,11 +55,11 @@ const Scene = ({
   }, [map])
 
   const material = useMemo<
-    (ShaderMaterial & { uniforms: PhaseOneUniforms }) | null
+    (ShaderMaterial & { uniforms: ImageGradeUniforms }) | null
   >(() => {
     if (!map) return null
 
-    return createPhaseOneMaterial(map, viewport.width, viewport.height)
+    return createImageGradeMaterial(map, viewport.width, viewport.height)
   }, [map, viewport.height, viewport.width])
 
   useEffect(() => {

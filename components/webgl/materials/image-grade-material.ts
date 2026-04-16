@@ -14,7 +14,7 @@ export const getTextureDimensions = (
   }
 }
 
-export interface PhaseOneUniforms {
+export interface ImageGradeUniforms {
   uTexture: Uniform<Texture | null>
   uTextureSize: Uniform<Vector2>
   uExposure: Uniform<number>
@@ -116,7 +116,7 @@ const fragmentShader = /* glsl */ `
   }
 `
 
-export const createPhaseOneMaterial = (
+export const createImageGradeMaterial = (
   map: Texture,
   width: number,
   height: number
@@ -144,4 +144,4 @@ export const createPhaseOneMaterial = (
     },
     vertexShader,
     fragmentShader,
-  }) as ShaderMaterial & { uniforms: PhaseOneUniforms }
+  }) as ShaderMaterial & { uniforms: ImageGradeUniforms }

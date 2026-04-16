@@ -1,6 +1,6 @@
 export type SceneMode = "image" | "model"
 
-export interface PhaseOneSettings {
+export interface WorkbenchSettings {
   exposure: number
   shoulder: number
   clip: number
@@ -19,7 +19,7 @@ export interface PhaseOneSettings {
 export interface SceneProps {
   sceneMode: SceneMode
   imageSrc: string
-  settings: PhaseOneSettings
+  settings: WorkbenchSettings
   effectsEnabled: boolean
   compositionOffsetX: number
 }

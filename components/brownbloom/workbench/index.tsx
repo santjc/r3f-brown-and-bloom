@@ -5,13 +5,14 @@ import {
   useEffect,
   useId,
   useState,
+  type ChangeEvent,
   type ReactNode,
 } from "react"
 import DynamicCanvas from "@/components/webgl/canvas/dynamic"
-import type { PhaseOneSettings, SceneMode } from "@/components/webgl/types"
+import type { WorkbenchSettings, SceneMode } from "@/components/webgl/types"
 import { cn } from "@/lib/styles/cn"
 
-const DEFAULT_SETTINGS: PhaseOneSettings = {
+const DEFAULT_SETTINGS: WorkbenchSettings = {
   exposure: 1.35,
   shoulder: 0.72,
   clip: 0.82,
@@ -27,26 +28,42 @@ const DEFAULT_SETTINGS: PhaseOneSettings = {
   sunFalloff: 1.7,
 }
 
-const MODEL_PRESET_P1: PhaseOneSettings = {
-  exposure: 1.93,
-  shoulder: 0.3,
-  clip: 0,
-  bloomThreshold: 0.6,
-  bloomStrength: 1.15,
-  bloomRadius: 0.94,
-  oliveGrade: 1,
-  dustGrade: 0.6,
-  blackLift: 0.04,
-  sunFacingBoost: 0.56,
-  sunSpecularBoost: 0.42,
-  sunRimBoost: 0.12,
-  sunFalloff: 1.18,
+const MODEL_PRESET_P1: WorkbenchSettings = {
+  exposure: 1.54,
+  shoulder: 0.82,
+  clip: 0.61,
+  bloomThreshold: 0.76,
+  bloomStrength: 0.48,
+  bloomRadius: 1.94,
+  oliveGrade: 0.71,
+  dustGrade: 0.5,
+  blackLift: 0.06,
+  sunFacingBoost: 0.66,
+  sunSpecularBoost: 0.8,
+  sunRimBoost: 0.29,
+  sunFalloff: 4,
+}
+
+const MODEL_PRESET_P2: WorkbenchSettings = {
+  exposure: 1.46,
+  shoulder: 0.9,
+  clip: 0.06,
+  bloomThreshold: 0.64,
+  bloomStrength: 0.16,
+  bloomRadius: 1.96,
+  oliveGrade: 0,
+  dustGrade: 1.5,
+  blackLift: 0.03,
+  sunFacingBoost: 0.75,
+  sunSpecularBoost: 0.8,
+  sunRimBoost: 0.06,
+  sunFalloff: 4,
 }
 
 type SliderSection = "lighting" | "post" | "grade"
 
 interface SliderDefinition {
-  key: keyof PhaseOneSettings
+  key: keyof WorkbenchSettings
   label: string
   description: string
   min: number
@@ -87,7 +104,7 @@ const SLIDERS = [
     description:
       "Pushes the full image before clipping. Raise it to burn skies and bright highlights sooner.",
     min: 0.5,
-    max: 3,
+    max: 4,
     step: 0.01,
     section: "post",
     modes: ["image", "model"],
@@ -98,7 +115,7 @@ const SLIDERS = [
     description:
       "Sets where highlights start rolling into white. Lower values burn out earlier.",
     min: 0.3,
-    max: 1.2,
+    max: 1.5,
     step: 0.01,
     section: "post",
     modes: ["image", "model"],
@@ -109,7 +126,7 @@ const SLIDERS = [
     description:
       "Controls how much pure white is mixed into bright areas. Higher values create more blinding skies.",
     min: 0,
-    max: 1,
+    max: 1.25,
     step: 0.01,
     section: "post",
     modes: ["image", "model"],
@@ -120,7 +137,7 @@ const SLIDERS = [
     description:
       "Filters which highlights generate bloom. Lower values let more of the image glow.",
     min: 0.45,
-    max: 1.2,
+    max: 1.5,
     step: 0.01,
     section: "post",
     modes: ["image", "model"],
@@ -131,7 +148,7 @@ const SLIDERS = [
     description:
       "Controls halo intensity around bright light sources. This is the main burned-out MW bloom control.",
     min: 0,
-    max: 1.25,
+    max: 2,
     step: 0.01,
     section: "post",
     modes: ["image", "model"],
@@ -142,7 +159,7 @@ const SLIDERS = [
     description:
       "Controls halo size around highlights. Higher values feel wider and milkier.",
     min: 0.5,
-    max: 3,
+    max: 4,
     step: 0.01,
     section: "post",
     modes: ["image", "model"],
@@ -153,7 +170,7 @@ const SLIDERS = [
     description:
       "Pushes shadows and midtones toward cold olive-green. This is the MW1 direction.",
     min: 0,
-    max: 1,
+    max: 2,
     step: 0.01,
     section: "grade",
     modes: ["image", "model"],
@@ -164,7 +181,7 @@ const SLIDERS = [
     description:
       "Pushes mids and highlights toward dusty earth-yellow. This is the warmer MW2 direction.",
     min: 0,
-    max: 1,
+    max: 2,
     step: 0.01,
     section: "grade",
     modes: ["image", "model"],
@@ -175,7 +192,7 @@ const SLIDERS = [
     description:
       "Raises the darkest values so shadows never hit pure black. Higher values feel flatter, milkier, and more period-correct.",
     min: 0,
-    max: 0.3,
+    max: 0.45,
     step: 0.01,
     section: "grade",
     modes: ["image", "model"],
@@ -186,7 +203,7 @@ const SLIDERS = [
     description:
       "Raises brightness on surfaces whose normals point into the key light. This is the main solar burn control for the model.",
     min: 0,
-    max: 0.9,
+    max: 1.2,
     step: 0.01,
     section: "lighting",
     modes: ["model"],
@@ -197,7 +214,7 @@ const SLIDERS = [
     description:
       "Pushes camera-facing glints from the key light. Higher values create hotter metallic flashes and tighter highlight peaks.",
     min: 0,
-    max: 0.8,
+    max: 1.2,
     step: 0.01,
     section: "lighting",
     modes: ["model"],
@@ -208,7 +225,7 @@ const SLIDERS = [
     description:
       "Adds a warm edge flare on surfaces that both face the sun and silhouette against camera.",
     min: 0,
-    max: 0.3,
+    max: 0.5,
     step: 0.01,
     section: "lighting",
     modes: ["model"],
@@ -219,7 +236,7 @@ const SLIDERS = [
     description:
       "Controls how narrowly the key light response is focused. Lower values spread the burn across more faces.",
     min: 0.75,
-    max: 4,
+    max: 6,
     step: 0.01,
     section: "lighting",
     modes: ["model"],
@@ -242,6 +259,13 @@ const tooltipClassName =
 const accordionTriggerClassName =
   "flex w-full items-start justify-between gap-3 border border-white/15 px-2.5 py-2 text-left text-[9px] tracking-[0.22em] transition-colors hover:border-orange/50"
 
+const buttonClassName =
+  "flex h-8 items-center justify-center border px-2 text-[10px] tracking-[0.22em] transition-colors"
+
+const secondaryButtonClassName = `${buttonClassName} border-white/55 text-white hover:border-orange hover:text-orange`
+
+const primaryButtonClassName = `${buttonClassName} border-white bg-white text-black hover:bg-orange hover:text-black`
+
 function SliderField({
   slider,
   value,
@@ -249,7 +273,7 @@ function SliderField({
 }: {
   slider: SliderDefinition
   value: number
-  onChange: (key: keyof PhaseOneSettings, value: number) => void
+  onChange: (key: keyof WorkbenchSettings, value: number) => void
 }) {
   const percentage = ((value - slider.min) / (slider.max - slider.min)) * 100
 
@@ -326,7 +350,155 @@ function AccordionSection({
   )
 }
 
-export function PhaseOneWorkbench() {
+function PanelActions({
+  sceneMode,
+  inputId,
+  imageLabel,
+  exportState,
+  effectsEnabled,
+  onImport,
+  onReset,
+  onToggleEffects,
+  onExport,
+}: {
+  sceneMode: SceneMode
+  inputId: string
+  imageLabel: string
+  exportState: "idle" | "copied" | "fallback"
+  effectsEnabled: boolean
+  onImport: (event: ChangeEvent<HTMLInputElement>) => void
+  onReset: () => void
+  onToggleEffects: () => void
+  onExport: () => void
+}) {
+  let effectStatusCopy =
+    "3D post processing is off. You are viewing the raw model render."
+
+  if (sceneMode === "image") {
+    effectStatusCopy = effectsEnabled
+      ? "Effects are on. Toggle them off for a clean before/after comparison."
+      : "Effects are off. You are viewing the untouched source image."
+  } else if (effectsEnabled) {
+    effectStatusCopy =
+      "3D post processing is active. Toggle it off for a raw model comparison."
+  }
+
+  return (
+    <>
+      {sceneMode === "image" ? (
+        <>
+          <div className="flex items-center justify-between gap-2 text-[9px] text-white/45 tracking-[0.22em]">
+            <span>Input</span>
+            <span className="max-w-[10rem] truncate text-right text-orange">
+              {imageLabel}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <label htmlFor={inputId} className={cn(primaryButtonClassName)}>
+              Import
+            </label>
+
+            <button
+              type="button"
+              className={cn(secondaryButtonClassName)}
+              onClick={onReset}
+            >
+              Reset
+            </button>
+
+            <button
+              type="button"
+              className={cn(secondaryButtonClassName, "col-span-2")}
+              onClick={onToggleEffects}
+            >
+              {effectsEnabled ? "Disable Effects" : "Enable Effects"}
+            </button>
+
+            <button
+              type="button"
+              className={cn(secondaryButtonClassName, "col-span-2")}
+              onClick={onExport}
+            >
+              Export Settings
+            </button>
+
+            <input
+              id={inputId}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={onImport}
+            />
+          </div>
+
+          <div className="text-[8px] text-white/45 tracking-[0.2em]">
+            {exportState === "copied" &&
+              "Settings copied as JSON. Paste them back here later and I can turn them into presets."}
+            {exportState === "fallback" &&
+              "Clipboard access failed. A JSON file was downloaded instead."}
+            {exportState === "idle" &&
+              "Export creates a shareable JSON file for building presets later."}
+          </div>
+        </>
+      ) : (
+        <div className="grid grid-cols-2 gap-2 border-white/15 border-t pt-3">
+          <button
+            type="button"
+            className={cn(secondaryButtonClassName, "col-span-2")}
+            onClick={onToggleEffects}
+          >
+            {effectsEnabled ? "Disable Effects" : "Enable Effects"}
+          </button>
+
+          <button
+            type="button"
+            className={cn(secondaryButtonClassName, "col-span-2")}
+            onClick={onExport}
+          >
+            Export Settings
+          </button>
+        </div>
+      )}
+
+      <div className="text-[8px] text-white/45 tracking-[0.2em]">
+        {effectStatusCopy}
+      </div>
+    </>
+  )
+}
+
+function PresetPanel({
+  onApplyP1,
+  onApplyP2,
+}: {
+  onApplyP1: () => void
+  onApplyP2: () => void
+}) {
+  return (
+    <div className="grid gap-2 border-white/15 border-t pt-3 text-[8px] tracking-[0.2em]">
+      <span className="text-orange">Presets</span>
+      <div className="flex gap-2">
+        <button
+          type="button"
+          className="flex h-8 w-12 items-center justify-center border border-white/55 text-[9px] text-white uppercase tracking-[0.22em] transition-colors hover:border-orange hover:text-orange"
+          onClick={onApplyP1}
+        >
+          P1
+        </button>
+        <button
+          type="button"
+          className="flex h-8 w-12 items-center justify-center border border-white/55 text-[9px] text-white uppercase tracking-[0.22em] transition-colors hover:border-orange hover:text-orange"
+          onClick={onApplyP2}
+        >
+          P2
+        </button>
+      </div>
+    </div>
+  )
+}
+
+export function Workbench() {
   const inputId = useId()
   const [sceneMode, setSceneMode] = useState<SceneMode>("image")
   const [settings, setSettings] = useState(DEFAULT_SETTINGS)
@@ -345,7 +517,7 @@ export function PhaseOneWorkbench() {
     grade: true,
   })
 
-  const applySettingsPreset = (preset: PhaseOneSettings) => {
+  const applySettingsPreset = (preset: WorkbenchSettings) => {
     startTransition(() => {
       setSettings(preset)
     })
@@ -387,7 +559,7 @@ export function PhaseOneWorkbench() {
     }
   }, [imageSrc])
 
-  const updateSetting = (key: keyof PhaseOneSettings, value: number) => {
+  const updateSetting = (key: keyof WorkbenchSettings, value: number) => {
     setSettings((current) => ({
       ...current,
       [key]: Number.isFinite(value) ? value : current[key],
@@ -446,8 +618,29 @@ export function PhaseOneWorkbench() {
     }
   }
 
+  const handleImageImport = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+
+    if (!file) return
+
+    const nextImage = URL.createObjectURL(file)
+
+    startTransition(() => {
+      setImageSrc((current) => {
+        if (current.startsWith("blob:")) {
+          URL.revokeObjectURL(current)
+        }
+
+        return nextImage
+      })
+      setImageLabel(file.name)
+    })
+
+    event.target.value = ""
+  }
+
   return (
-    <section className="relative isolate flex min-h-[calc(100lvh-var(--header-height))] flex-col bg-black text-white">
+    <section className="relative isolate flex h-full min-h-0 overflow-hidden bg-black text-white">
       <DynamicCanvas
         sceneMode={sceneMode}
         imageSrc={imageSrc}
@@ -458,20 +651,15 @@ export function PhaseOneWorkbench() {
 
       <div className="pointer-events-none absolute inset-safe border border-white/50" />
 
-      <div className="pointer-events-none relative z-10 min-h-[calc(100lvh-var(--header-height))] px-safe py-safe font-mono uppercase">
-        <div className="pointer-events-auto flex w-full max-w-[18rem] flex-col gap-3 border border-white/55 bg-black/88 p-3 backdrop-blur-sm">
+      <div className="pointer-events-none relative z-10 flex h-full min-h-0 w-full px-safe py-safe font-mono uppercase">
+        <div className="pointer-events-auto flex max-h-full w-full max-w-[16rem] flex-col gap-2.5 overflow-y-auto border border-white/55 bg-black/88 p-2.5 backdrop-blur-sm">
           <div className="flex flex-col gap-1 border-white/15 border-b pb-3">
-            <p className="text-[10px] text-orange tracking-[0.3em]">
+            <p className="text-[9px] text-orange tracking-[0.28em]">
               Brown Bloom
             </p>
             <h2 className="text-[1rem] text-white tracking-[0.08em]">
               {sceneMode === "image" ? "Image View" : "3D View"}
             </h2>
-            <p className="text-[9px] text-white/55 leading-[1.55] tracking-[0.18em]">
-              {sceneMode === "image"
-                ? "Highlight burn plus first-pass bloom on a local image."
-                : "Raw Harrier model preview. Shader passes come next."}
-            </p>
           </div>
 
           <div className="grid grid-cols-2 gap-2 border-white/15 border-b pb-3">
@@ -506,190 +694,61 @@ export function PhaseOneWorkbench() {
             </button>
           </div>
 
+          <PanelActions
+            sceneMode={sceneMode}
+            inputId={inputId}
+            imageLabel={imageLabel}
+            exportState={exportState}
+            effectsEnabled={effectsEnabled}
+            onImport={handleImageImport}
+            onReset={resetAll}
+            onToggleEffects={() => {
+              setEffectsEnabled((current) => !current)
+            }}
+            onExport={() => {
+              void exportSettings()
+            }}
+          />
+
+          <div className="grid gap-3 border-white/15 border-t pt-3">
+            {visibleSliderSections.map(({ section, sliders }) => (
+              <AccordionSection
+                key={section}
+                section={section}
+                isOpen={openSections[section]}
+                onToggle={toggleSection}
+              >
+                {sliders.map((slider) => (
+                  <SliderField
+                    key={slider.key}
+                    slider={slider}
+                    value={settings[slider.key]}
+                    onChange={updateSetting}
+                  />
+                ))}
+              </AccordionSection>
+            ))}
+          </div>
+
           {sceneMode === "image" ? (
-            <>
-              <div className="flex items-center justify-between gap-2 text-[9px] text-white/45 tracking-[0.22em]">
-                <span>Input</span>
-                <span className="max-w-[10rem] truncate text-right text-orange">
-                  {imageLabel}
-                </span>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                <label
-                  htmlFor={inputId}
-                  className="flex h-8 cursor-pointer items-center justify-center border border-white bg-white px-2 text-[10px] text-black tracking-[0.22em] transition-colors hover:bg-orange hover:text-black"
-                >
-                  Import
-                </label>
-
-                <button
-                  type="button"
-                  className="flex h-8 items-center justify-center border border-white/55 px-2 text-[10px] text-white tracking-[0.22em] transition-colors hover:border-orange hover:text-orange"
-                  onClick={resetAll}
-                >
-                  Reset
-                </button>
-
-                <button
-                  type="button"
-                  className="col-span-2 flex h-8 items-center justify-center border border-white/55 px-2 text-[10px] text-white tracking-[0.22em] transition-colors hover:border-orange hover:text-orange"
-                  onClick={() => {
-                    setEffectsEnabled((current) => !current)
-                  }}
-                >
-                  {effectsEnabled ? "Disable Effects" : "Enable Effects"}
-                </button>
-
-                <button
-                  type="button"
-                  className="col-span-2 flex h-8 items-center justify-center border border-white/55 px-2 text-[10px] text-white tracking-[0.22em] transition-colors hover:border-orange hover:text-orange"
-                  onClick={() => {
-                    void exportSettings()
-                  }}
-                >
-                  Export Settings
-                </button>
-
-                <input
-                  id={inputId}
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(event) => {
-                    const file = event.target.files?.[0]
-
-                    if (!file) return
-
-                    const nextImage = URL.createObjectURL(file)
-
-                    startTransition(() => {
-                      setImageSrc((current) => {
-                        if (current.startsWith("blob:")) {
-                          URL.revokeObjectURL(current)
-                        }
-
-                        return nextImage
-                      })
-                      setImageLabel(file.name)
-                    })
-
-                    event.target.value = ""
-                  }}
-                />
-              </div>
-
-              <div className="text-[8px] text-white/45 tracking-[0.2em]">
-                {exportState === "copied" &&
-                  "Settings copied as JSON. Paste them back here later and I can turn them into presets."}
-                {exportState === "fallback" &&
-                  "Clipboard access failed. A JSON file was downloaded instead."}
-                {exportState === "idle" &&
-                  "Export creates a shareable JSON file for building presets later."}
-              </div>
-
-              <div className="text-[8px] text-white/45 tracking-[0.2em]">
-                {effectsEnabled
-                  ? "Effects are on. Toggle them off for a clean before/after comparison."
-                  : "Effects are off. You are viewing the untouched source image."}
-              </div>
-
-              <div className="grid gap-3 border-white/15 border-t pt-3">
-                {visibleSliderSections.map(({ section, sliders }) => (
-                  <AccordionSection
-                    key={section}
-                    section={section}
-                    isOpen={openSections[section]}
-                    onToggle={toggleSection}
-                  >
-                    {sliders.map((slider) => (
-                      <SliderField
-                        key={slider.key}
-                        slider={slider}
-                        value={settings[slider.key]}
-                        onChange={updateSetting}
-                      />
-                    ))}
-                  </AccordionSection>
-                ))}
-              </div>
-
-              <div className="flex flex-col gap-1 border-white/15 border-t pt-3 text-[9px] text-white/45 tracking-[0.22em]">
-                <span className="text-orange">Stack</span>
-                <span>01 exposure bias</span>
-                <span>02 highlight mask</span>
-                <span>03 clipped white blend</span>
-                <span>04 bloom spread</span>
-                <span>05 olive / dust grade</span>
-                <span>06 black lift</span>
-              </div>
-            </>
+            <div className="flex flex-col gap-1 border-white/15 border-t pt-3 text-[9px] text-white/45 tracking-[0.22em]">
+              <span className="text-orange">Stack</span>
+              <span>01 exposure bias</span>
+              <span>02 highlight mask</span>
+              <span>03 clipped white blend</span>
+              <span>04 bloom spread</span>
+              <span>05 olive / dust grade</span>
+              <span>06 black lift</span>
+            </div>
           ) : (
-            <>
-              <div className="grid grid-cols-2 gap-2 border-white/15 border-t pt-3">
-                <button
-                  type="button"
-                  className="col-span-2 flex h-8 items-center justify-center border border-white/55 px-2 text-[10px] text-white tracking-[0.22em] transition-colors hover:border-orange hover:text-orange"
-                  onClick={() => {
-                    setEffectsEnabled((current) => !current)
-                  }}
-                >
-                  {effectsEnabled ? "Disable Effects" : "Enable Effects"}
-                </button>
-
-                <button
-                  type="button"
-                  className="col-span-2 flex h-8 items-center justify-center border border-white/55 px-2 text-[10px] text-white tracking-[0.22em] transition-colors hover:border-orange hover:text-orange"
-                  onClick={() => {
-                    void exportSettings()
-                  }}
-                >
-                  Export Settings
-                </button>
-              </div>
-
-              <div className="text-[8px] text-white/45 tracking-[0.2em]">
-                {effectsEnabled
-                  ? "3D post processing is active. Toggle it off for a raw model comparison."
-                  : "3D post processing is off. You are viewing the raw model render."}
-              </div>
-
-              <div className="grid gap-3 border-white/15 border-t pt-3">
-                {visibleSliderSections.map(({ section, sliders }) => (
-                  <AccordionSection
-                    key={section}
-                    section={section}
-                    isOpen={openSections[section]}
-                    onToggle={toggleSection}
-                  >
-                    {sliders.map((slider) => (
-                      <SliderField
-                        key={slider.key}
-                        slider={slider}
-                        value={settings[slider.key]}
-                        onChange={updateSetting}
-                      />
-                    ))}
-                  </AccordionSection>
-                ))}
-              </div>
-
-              <div className="flex items-start gap-2 border-white/15 border-t pt-3">
-                <button
-                  type="button"
-                  className="flex h-8 w-8 shrink-0 items-center justify-center border border-white/55 text-[9px] text-white uppercase tracking-[0.22em] transition-colors hover:border-orange hover:text-orange"
-                  onClick={() => {
-                    applySettingsPreset(MODEL_PRESET_P1)
-                  }}
-                >
-                  P1
-                </button>
-                <div className="flex flex-col gap-1 pt-0.5 text-[8px] text-white/45 tracking-[0.2em]">
-                  <span className="text-orange">Presets</span>
-                  <span>P1 loads the current 3D brown-bloom target.</span>
-                </div>
-              </div>
-            </>
+            <PresetPanel
+              onApplyP1={() => {
+                applySettingsPreset(MODEL_PRESET_P1)
+              }}
+              onApplyP2={() => {
+                applySettingsPreset(MODEL_PRESET_P2)
+              }}
+            />
           )}
         </div>
       </div>

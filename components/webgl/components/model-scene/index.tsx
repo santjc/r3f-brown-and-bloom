@@ -25,8 +25,8 @@ import {
   Vector3,
 } from "three"
 import type { Group, Material, Mesh } from "three"
-import type { PhaseOneSettings, SceneProps } from "@/components/webgl/types"
-import PhaseOneGrade from "./effects/phase-one-grade"
+import type { WorkbenchSettings, SceneProps } from "@/components/webgl/types"
+import SceneGrade from "./effects/scene-grade"
 import SunPreBloom from "./effects/sun-pre-bloom"
 import Terrain from "./terrain"
 
@@ -35,6 +35,8 @@ const MODEL_TARGET_SIZE = 68
 const SUN_GLOW_COLOR = new Color("#fff4dd")
 const SUN_LIGHT_POSITION = new Vector3(220, 260, 100)
 const SUN_DIRECTION = SUN_LIGHT_POSITION.clone().normalize()
+const GRADED_BACKGROUND = "#cdc1ab"
+const RAW_BACKGROUND = "#0f1114"
 const HARRIER_ROTATION = new Euler(
   MathUtils.degToRad(-4),
   MathUtils.degToRad(148),
@@ -355,7 +357,41 @@ export default function ModelScene({
 }: SceneProps) {
   const { gl } = useThree()
   const focusX = compositionOffsetX * 92
-  const pipeline = useMemo(() => getModelPostSettings(settings), [settings])
+  const pipeline = useMemo(
+    () => getModelPostSettings(settings, effectsEnabled),
+    [effectsEnabled, settings]
+  )
+  const sceneLook = useMemo(
+    () =>
+      effectsEnabled
+        ? {
+            background: GRADED_BACKGROUND,
+            fogColor: "#cdb99c",
+            fogNear: 170,
+            fogFar: 700,
+            hemiSky: "#efe4c9",
+            hemiGround: "#6c5743",
+            hemiIntensity: 1.3,
+            keyColor: "#ffe1b3",
+            keyIntensity: 3.75,
+            fillColor: "#c0c7d6",
+            fillIntensity: 0.34,
+          }
+        : {
+            background: RAW_BACKGROUND,
+            fogColor: null,
+            fogNear: 0,
+            fogFar: 0,
+            hemiSky: "#ffffff",
+            hemiGround: "#4a4a4a",
+            hemiIntensity: 0.7,
+            keyColor: "#ffffff",
+            keyIntensity: 2.35,
+            fillColor: "#d8dee8",
+            fillIntensity: 0.18,
+          },
+    [effectsEnabled]
+  )
 
   useEffect(() => {
     gl.toneMapping = effectsEnabled ? NoToneMapping : ACESFilmicToneMapping
@@ -369,8 +405,13 @@ export default function ModelScene({
 
   return (
     <>
-      <color attach="background" args={["#cdc1ab"]} />
-      <fog attach="fog" args={["#cdb99c", 170, 700]} />
+      <color attach="background" args={[sceneLook.background]} />
+      {sceneLook.fogColor ? (
+        <fog
+          attach="fog"
+          args={[sceneLook.fogColor, sceneLook.fogNear, sceneLook.fogFar]}
+        />
+      ) : null}
 
       <PerspectiveCamera
         makeDefault
@@ -381,18 +422,22 @@ export default function ModelScene({
       />
 
       <hemisphereLight
-        args={["#efe4c9", "#6c5743", 1.3]}
+        args={[
+          sceneLook.hemiSky,
+          sceneLook.hemiGround,
+          sceneLook.hemiIntensity,
+        ]}
         position={[0, 220, 0]}
       />
       <directionalLight
-        color="#ffe1b3"
-        intensity={3.75}
+        color={sceneLook.keyColor}
+        intensity={sceneLook.keyIntensity}
         position={SUN_LIGHT_POSITION.toArray()}
         castShadow
       />
       <directionalLight
-        color="#c0c7d6"
-        intensity={0.34}
+        color={sceneLook.fillColor}
+        intensity={sceneLook.fillIntensity}
         position={[-240, 140, -220]}
       />
 
@@ -471,7 +516,7 @@ function ModelPostProcessing({
         contrast={contrastOffset}
       />
       <HueSaturation saturation={saturationOffset} />
-      <PhaseOneGrade
+      <SceneGrade
         exposure={exposure}
         shoulder={shoulder}
         clip={clip}
@@ -485,27 +530,58 @@ function ModelPostProcessing({
 }
 
 function getModelPostSettings(
-  settings: PhaseOneSettings
+  settings: WorkbenchSettings,
+  effectsEnabled: boolean
 ): ModelPipelineSettings {
-  const exposure = MathUtils.clamp(settings.exposure, 0.5, 3)
-  const shoulder = MathUtils.clamp(settings.shoulder, 0.3, 1.2)
-  const clip = MathUtils.clamp(settings.clip, 0, 1)
-  const bloomThreshold = MathUtils.clamp(settings.bloomThreshold, 0.45, 1.2)
-  const bloomStrength = MathUtils.clamp(settings.bloomStrength, 0, 1.25)
-  const bloomRadius = MathUtils.clamp(settings.bloomRadius, 0.5, 3)
-  const oliveGrade = MathUtils.clamp(settings.oliveGrade, 0, 1)
-  const dustGrade = MathUtils.clamp(settings.dustGrade, 0, 1)
-  const blackLift = MathUtils.clamp(settings.blackLift, 0, 0.3)
-  const sunFacingBoost = MathUtils.clamp(settings.sunFacingBoost, 0, 0.9)
-  const sunSpecularBoost = MathUtils.clamp(settings.sunSpecularBoost, 0, 0.8)
-  const sunRimBoost = MathUtils.clamp(settings.sunRimBoost, 0, 0.3)
-  const sunFalloff = MathUtils.clamp(settings.sunFalloff, 0.75, 4)
+  const exposure = MathUtils.clamp(settings.exposure, 0.5, 4)
+  const shoulder = MathUtils.clamp(settings.shoulder, 0.3, 1.5)
+  const clip = MathUtils.clamp(settings.clip, 0, 1.25)
+  const bloomThreshold = MathUtils.clamp(settings.bloomThreshold, 0.45, 1.5)
+  const bloomStrength = MathUtils.clamp(settings.bloomStrength, 0, 2)
+  const bloomRadius = MathUtils.clamp(settings.bloomRadius, 0.5, 4)
+  const oliveGrade = MathUtils.clamp(settings.oliveGrade, 0, 2)
+  const dustGrade = MathUtils.clamp(settings.dustGrade, 0, 2)
+  const blackLift = MathUtils.clamp(settings.blackLift, 0, 0.45)
+  const sunFacingBoost = MathUtils.clamp(settings.sunFacingBoost, 0, 1.2)
+  const sunSpecularBoost = MathUtils.clamp(settings.sunSpecularBoost, 0, 1.2)
+  const sunRimBoost = MathUtils.clamp(settings.sunRimBoost, 0, 0.5)
+  const sunFalloff = MathUtils.clamp(settings.sunFalloff, 0.75, 6)
 
   const exposureMix = MathUtils.clamp((exposure - 0.5) / 2.5, 0, 1)
   const thresholdMix = MathUtils.clamp((1.2 - bloomThreshold) / 0.75, 0, 1)
   const bloomMix = MathUtils.clamp(bloomStrength / 1.25, 0, 1)
-  const sunFacingMix = MathUtils.clamp(sunFacingBoost / 0.9, 0, 1)
-  const sunSpecularMix = MathUtils.clamp(sunSpecularBoost / 0.8, 0, 1)
+  const sunFacingMix = MathUtils.clamp(sunFacingBoost / 1.2, 0, 1)
+  const sunSpecularMix = MathUtils.clamp(sunSpecularBoost / 1.2, 0, 1)
+
+  if (!effectsEnabled) {
+    return {
+      exposure,
+      shoulder,
+      clip,
+      bloomThreshold,
+      bloomStrength,
+      bloomRadius,
+      oliveGrade,
+      dustGrade,
+      blackLift,
+      bloomLuminanceThreshold: 1,
+      bloomLuminanceSmoothing: 0,
+      bloomIntensity: 0,
+      bloomEffectRadius: 0,
+      brightnessOffset: 0,
+      contrastOffset: 0,
+      saturationOffset: 0,
+      vignetteDarkness: 0,
+      sunBaseEmissive: 0,
+      sunFacingBoost: 0,
+      sunSpecularBoost: 0,
+      sunRimBoost: 0,
+      sunFalloff,
+      preBloomThreshold: 1,
+      preBloomSoftness: 0,
+      preBloomStrength: 0,
+    }
+  }
 
   return {
     exposure,

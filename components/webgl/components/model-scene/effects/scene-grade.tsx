@@ -40,7 +40,7 @@ const fragmentShader = /* glsl */ `
   }
 `
 
-interface PhaseOneGradeEffectOptions {
+interface SceneGradeEffectOptions {
   exposure?: number
   shoulder?: number
   clip?: number
@@ -49,7 +49,7 @@ interface PhaseOneGradeEffectOptions {
   blackLift?: number
 }
 
-class PhaseOneGradeEffectImpl extends Effect {
+class SceneGradeEffectImpl extends Effect {
   constructor({
     exposure = 1,
     shoulder = 0.72,
@@ -57,8 +57,8 @@ class PhaseOneGradeEffectImpl extends Effect {
     oliveGrade = 0.32,
     dustGrade = 0.22,
     blackLift = 0.08,
-  }: PhaseOneGradeEffectOptions = {}) {
-    super("PhaseOneGradeEffect", fragmentShader, {
+  }: SceneGradeEffectOptions = {}) {
+    super("SceneGradeEffect", fragmentShader, {
       blendFunction: BlendFunction.NORMAL,
       uniforms: new Map([
         ["exposure", new Uniform(exposure)],
@@ -72,8 +72,8 @@ class PhaseOneGradeEffectImpl extends Effect {
   }
 }
 
-const PhaseOneGradeBase = wrapEffect(PhaseOneGradeEffectImpl)
+const SceneGradeBase = wrapEffect(SceneGradeEffectImpl)
 
-export default function PhaseOneGrade(props: PhaseOneGradeEffectOptions) {
-  return <PhaseOneGradeBase {...props} />
+export default function SceneGrade(props: SceneGradeEffectOptions) {
+  return <SceneGradeBase {...props} />
 }
