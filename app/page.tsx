@@ -1,10 +1,10 @@
 import { Wrapper } from "@/components/layout/wrapper"
-import DynamicCanvas from "@/components/webgl/canvas/dynamic"
+import { PhaseOneWorkbench } from "@/components/brownbloom/phase-one"
 
 export default function Home() {
   return (
     <Wrapper theme="dark">
-      <DynamicCanvas />
+      <PhaseOneWorkbench />
     </Wrapper>
   )
 }

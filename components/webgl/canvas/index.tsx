@@ -1,13 +1,14 @@
 "use client"
 
 import { Preload } from "@react-three/drei"
-import { Canvas } from "@react-three/fiber"
+import { Canvas, type CanvasProps } from "@react-three/fiber"
 import dynamic from "next/dynamic"
 
+import type { SceneProps } from "@/components/webgl/types"
 import { FORCE_WEBGL } from "@/lib/renderer"
 import { cn } from "@/lib/styles/cn"
 
-const Scene = dynamic(
+const ImageScene = dynamic(
   () =>
     import("@/components/webgl/components/scene").then((mod) => mod.default),
   {
@@ -15,10 +16,41 @@ const Scene = dynamic(
   }
 )
 
-export default function AppCanvas({ ...props }) {
+const ModelScene = dynamic(
+  () =>
+    import("@/components/webgl/components/model-scene").then(
+      (mod) => mod.default
+    ),
+  {
+    ssr: false,
+  }
+)
+
+type AppCanvasProps = CanvasProps & SceneProps
+
+export default function AppCanvas({
+  sceneMode,
+  imageSrc,
+  settings,
+  effectsEnabled,
+  compositionOffsetX,
+  ...props
+}: AppCanvasProps) {
+  const rendererProps = FORCE_WEBGL
+    ? {
+        gl: {
+          alpha: true,
+          antialias: true,
+          powerPreference: "high-performance" as const,
+        },
+      }
+    : {
+        renderer: true as const,
+      }
+
   return (
     <Canvas
-      className={cn("pointer-events-none h-lvh! w-full")}
+      className={cn("h-full! w-full")}
       dpr={[1, 2]}
       eventPrefix="client"
       frameloop="always"
@@ -28,10 +60,26 @@ export default function AppCanvas({ ...props }) {
         fov: 16,
         position: [0, 17, 350],
       }}
-      renderer={FORCE_WEBGL ? { forceWebGL: true } : true}
+      {...rendererProps}
       {...props}
     >
-      <Scene />
+      {sceneMode === "image" ? (
+        <ImageScene
+          sceneMode={sceneMode}
+          imageSrc={imageSrc}
+          settings={settings}
+          effectsEnabled={effectsEnabled}
+          compositionOffsetX={compositionOffsetX}
+        />
+      ) : (
+        <ModelScene
+          sceneMode={sceneMode}
+          imageSrc={imageSrc}
+          settings={settings}
+          effectsEnabled={effectsEnabled}
+          compositionOffsetX={compositionOffsetX}
+        />
+      )}
       <Preload all />
     </Canvas>
   )

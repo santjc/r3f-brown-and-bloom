@@ -1,22 +1,22 @@
 "use client"
 
 import dynamic from "next/dynamic"
+import type { RefObject } from "react"
 import { Suspense, useRef } from "react"
+import type { SceneProps } from "@/components/webgl/types"
 import { cn } from "@/lib/styles/cn"
 
 const WebGLCanvas = dynamic(() => import("./index"), {
   ssr: false,
 })
 
-export default function DynamicCanvas() {
+export default function DynamicCanvas(props: SceneProps) {
   const eventSourceRef = useRef<HTMLDivElement>(null)
 
   return (
     <div
       ref={eventSourceRef}
-      className={cn(
-        "pointer-events-none fixed top-0 left-0 z-50 h-lvh w-full overflow-hidden"
-      )}
+      className={cn("absolute inset-safe z-0 overflow-hidden")}
     >
       <Suspense
         fallback={
@@ -27,7 +27,10 @@ export default function DynamicCanvas() {
           </div>
         }
       >
-        <WebGLCanvas eventSource={eventSourceRef} />
+        <WebGLCanvas
+          eventSource={eventSourceRef as RefObject<HTMLElement>}
+          {...props}
+        />
       </Suspense>
     </div>
   )

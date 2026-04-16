@@ -1,26 +1,25 @@
-import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
-import { type PropsWithChildren, Suspense } from "react";
-import { Link } from "@/components/ui/link";
-import AppData from "@/package.json";
-import "@/lib/styles/global.css";
-import { cn } from "@/lib/styles/cn";
+import type { Metadata, Viewport } from "next"
+import { Geist, Geist_Mono } from "next/font/google"
+import { type PropsWithChildren, Suspense } from "react"
+import { Link } from "@/components/ui/link"
+import AppData from "@/package.json"
+import "@/lib/styles/global.css"
+import { cn } from "@/lib/styles/cn"
 import {
   JsonLd,
   generateWebSiteJsonLd,
   generateOrganizationJsonLd,
-} from "@/lib/utils/json-ld";
+} from "@/lib/utils/json-ld"
 
-const APP_NAME = AppData.name;
-const APP_DEFAULT_TITLE = "Basement Starter";
-const APP_TITLE_TEMPLATE = "%s - Basement Starter";
-const APP_DESCRIPTION = AppData.description;
-const APP_BASE_URL =
-  process.env.NEXT_PUBLIC_BASE_URL ?? "http://localhost:3000";
+const APP_NAME = AppData.name
+const APP_DEFAULT_TITLE = "Brown Bloom"
+const APP_TITLE_TEMPLATE = "%s - Brown Bloom"
+const APP_DESCRIPTION = AppData.description
+const APP_BASE_URL = process.env.NEXT_PUBLIC_BASE_URL ?? "http://localhost:3000"
 
 const geist = Geist({
   subsets: ["latin"],
-});
+})
 
 const mono = Geist_Mono({
   subsets: ["latin"],
@@ -34,7 +33,7 @@ const mono = Geist_Mono({
     "Menlo",
     "monospace",
   ],
-});
+})
 
 export const metadata: Metadata = {
   alternates: {
@@ -87,12 +86,12 @@ export const metadata: Metadata = {
       template: APP_TITLE_TEMPLATE,
     },
   },
-};
+}
 
 export const viewport: Viewport = {
   colorScheme: "normal",
   themeColor: "#000000",
-};
+}
 
 export default async function Layout({ children }: PropsWithChildren) {
   return (
@@ -130,5 +129,5 @@ export default async function Layout({ children }: PropsWithChildren) {
         {children}
       </body>
     </html>
-  );
+  )
 }
